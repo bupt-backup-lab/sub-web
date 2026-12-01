@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [ master, dev ]
+    branches: [ master, dev, feat/ghcr-static ]
   pull_request:
     branches: [ master, dev ]
 
