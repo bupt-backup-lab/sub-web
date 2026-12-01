@@ -126,6 +126,7 @@ docker run -d \
 | `VITE_SUBCONVERTER_DOC_ADVANCED` | 进阶文档 |
 | `VITE_USE_STORAGE` | 是否启用本地缓存（`true` / `false`） |
 | `VITE_CACHE_TTL` | 缓存 TTL（秒） |
+| `VITE_REMOTE_CONFIGS` | 自定义远程配置列表 JSON（分组格式或扁平 `[{label,value}]` 数组） |
 
 未设置或为空的变量会回退到构建时 `.env` 的值。
 

@@ -1,5 +1,7 @@
-// 远程配置选项
-export const REMOTE_CONFIGS = [
+import { getRuntimeConfig } from './runtime'
+
+// 默认远程配置选项
+export const DEFAULT_REMOTE_CONFIGS = [
   {
     label: "universal",
     options: [
@@ -33,3 +35,32 @@ export const REMOTE_CONFIGS = [
     ]
   }
 ];
+
+/**
+ * 解析环境变量传入的远程配置列表，支持分组格式或扁平选项数组；无效或为空时回退默认配置。
+ */
+export function parseRemoteConfigs(rawValue, fallback = DEFAULT_REMOTE_CONFIGS) {
+  if (typeof rawValue !== 'string' || !rawValue.trim()) {
+    return fallback
+  }
+  try {
+    const parsed = JSON.parse(rawValue)
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      return fallback
+    }
+    if (parsed.every(item => item && typeof item.label === 'string' && Array.isArray(item.options))) {
+      return parsed
+    }
+    const flatOptions = parsed.filter(item => item && typeof item.label === 'string' && typeof item.value === 'string')
+    if (flatOptions.length > 0) {
+      return [{ label: 'Custom', options: flatOptions }]
+    }
+  } catch {
+    return fallback
+  }
+  return fallback
+}
+
+export const REMOTE_CONFIGS = parseRemoteConfigs(
+  getRuntimeConfig('VITE_REMOTE_CONFIGS', import.meta.env.VITE_REMOTE_CONFIGS)
+)

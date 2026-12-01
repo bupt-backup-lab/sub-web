@@ -16,6 +16,7 @@ window.__SUB_WEB_CONFIG__ = {
   VITE_MYURLS_API: "$(escape "${VITE_MYURLS_API:-}")",
   VITE_CONFIG_UPLOAD_API: "$(escape "${VITE_CONFIG_UPLOAD_API:-}")",
   VITE_USE_STORAGE: "$(escape "${VITE_USE_STORAGE:-}")",
-  VITE_CACHE_TTL: "$(escape "${VITE_CACHE_TTL:-}")"
+  VITE_CACHE_TTL: "$(escape "${VITE_CACHE_TTL:-}")",
+  VITE_REMOTE_CONFIGS: "$(escape "${VITE_REMOTE_CONFIGS:-}")"
 }
 EOF

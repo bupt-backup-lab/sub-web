@@ -318,3 +318,17 @@ test('backend version URL is derived from every supported backend form', async (
     assert.equal(requested, expected)
   }
 })
+
+test('parseRemoteConfigs supports grouped JSON, flat JSON, and falls back safely', async () => {
+  const { parseRemoteConfigs, DEFAULT_REMOTE_CONFIGS } = await server.ssrLoadModule('/src/config/remote-configs.js')
+
+  assert.equal(parseRemoteConfigs(''), DEFAULT_REMOTE_CONFIGS)
+  assert.equal(parseRemoteConfigs('not-json'), DEFAULT_REMOTE_CONFIGS)
+  assert.equal(parseRemoteConfigs('[]'), DEFAULT_REMOTE_CONFIGS)
+
+  const grouped = [{ label: 'MyRules', options: [{ label: 'Rule1', value: 'https://example.com/1.ini' }] }]
+  assert.deepEqual(parseRemoteConfigs(JSON.stringify(grouped)), grouped)
+
+  const flat = [{ label: 'Rule2', value: 'https://example.com/2.ini' }]
+  assert.deepEqual(parseRemoteConfigs(JSON.stringify(flat)), [{ label: 'Custom', options: flat }])
+})
