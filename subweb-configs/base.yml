@@ -1,0 +1,13 @@
+# Clash / Mihomo 基础运行模板（由 subconverter 通过 clash_rule_base 引用）
+# 修改本文件后无需重启 subweb 容器或重新打包镜像，重新拉取订阅即可生效。
+
+mixed-port: 7890
+allow-lan: true
+mode: rule
+log-level: info
+
+# 外部控制 RESTful API 端口（供客户端或第三方 Web 面板连接，并非自带网页 UI）：
+# - 仅在本机使用或由桌面客户端接管内核时，保留 127.0.0.1:9090 即可；
+# - 需要在局域网其他设备通过面板管理时，改为 0.0.0.0:9090 并增加 secret: "你的密码"；
+# - 如确认完全不需要 API/面板控制，可直接删除或注释下面这一行。
+external-controller: 127.0.0.1:9090
