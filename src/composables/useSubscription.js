@@ -35,7 +35,7 @@ export function createSubscriptionForm() {
     tfo: false,
     scv: true,
     fdn: false,
-    expand: true,
+    expand: false,
     appendType: false,
     insert: false,
     new_name: true,
