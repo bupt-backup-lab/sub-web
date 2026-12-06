@@ -17,6 +17,7 @@
    - `formatVersion` 同时识别 `subconverter` 与 `sub-store-convert` 返回的 `/version` 格式。
    - `mihomo` 与 `stash` 与 `clash` 一样传递 `clash.doh`、`new_name` 等选项。
    - 进阶模式下的 `Emoji` 选项默认关闭（`emoji: false`，不添加并剥离国旗 Emoji；如需国旗可在「更多选项」中手动勾选）。
+   - 进阶模式新增 **「GitHub 代理」** 输入框（对应参数 `gh_proxy`），支持用户填写自己的 GitHub 反代前缀（如 `https://gh.example.com/`），会自动持久化缓存在浏览器 `localStorage`（键名 `ghProxy`）中以便下次打开继续使用；填写后后端会为 Clash/Mihomo `rule-providers` 与 sing-box `rule_set`/`external_ui_download_url` 自动加前缀并切换 sing-box 规则下载为直连加速。
 4. **模板示例与 Compose 联动**
    - 新增内置通用模板与本地副本：[subweb-configs/mihomo-universal.yaml](../subweb-configs/mihomo-universal.yaml)（默认对 REALITY 节点启用 `support-x25519mlkem768: true`，自动清理 IPv6 `server` 方括号）、[subweb-configs/singbox-universal.json](../subweb-configs/singbox-universal.json)（两者均仅保留 `节点选择` 与 `自动选择` 两个无 Emoji 策略组、默认关闭国旗 Emoji，且 sing-box 默认通过 `proxy-http` 经由 `节点选择` 拉取 `.srs` 规则集以避免直连被重置导致启动失败）、[subweb-configs/split.yaml](../subweb-configs/split.yaml)，并在默认「远程配置」下拉顶部预置 `local://mihomo-universal.yaml`（Mihomo/Clash/Stash 可见）与 `local://singbox-universal.json`（仅 sing-box 可见），原 [subweb-configs/split.ini](../subweb-configs/split.ini) 与 [subweb-configs/base.yml](../subweb-configs/base.yml) 仍完全可用。
    - CI 同时构建并推送多架构镜像 `ghcr.io/bupt-backup-lab/sub-web:feat-sub-store-convert`（以及静态包 Artifact `sub-web-dist-tarball`）。
@@ -134,8 +135,9 @@ services:
      5. **随时覆盖内置模板且不影响镜像升级追更**：由于 `sub-store-convert` 会**优先读取宿主机挂载的 `/app/configs`**，你在 `./configs/` 里放同名文件（例如 `./configs/mihomo-universal.yaml`）就会覆盖镜像内置模板，修改后无需重启容器、重新拉订阅即时生效；升级镜像后宿主机挂载的文件也依然保留。
    - **方式 B：挂载到 `subweb` 的 Nginx（兼容传统 URL 方式）**
      - 在 `subweb` 容器增加 `- ./subweb-configs:/usr/share/nginx/html/configs:ro`（不会覆盖前端页面和 `config.js`），然后通过 `http://subweb/configs/split.ini` 或公网反代 `https://.../configs/split.ini` 引用。
-3. **清除页面保存的订阅链接**：
+3. **清除页面保存的订阅链接与 GitHub 代理缓存**：
    - 「订阅链接」输入框内容保存在浏览器的 **`localStorage`**（键名 `sourceSubUrl`，受 `VITE_CACHE_TTL` 秒数控制），**不是 Cookie**；仅清除 Cookie 不会清掉它，需在浏览器清除「站点数据 / Local Storage」或将 `VITE_USE_STORAGE` 设为 `"false"`。
+   - **「GitHub 代理」** 输入框内容保存在浏览器的 `localStorage`（键名 `ghProxy`，默认长期缓存 `365 天`），下次打开网页会自动回填；在输入框内点右侧清空按钮 `×` 即可立即删除缓存。
 4. **更新镜像后旧浏览器仍显示旧页面**：
    - 清除 Cookie 和 `localStorage` **不会**清除浏览器的 **HTTP 磁盘缓存**（或历史版本遗留的 Service Worker）。
    - 本分支已在 [docker/nginx.conf](../docker/nginx.conf) 为 `index.html` 与 `config.js` 加上 `Cache-Control: no-cache, no-store, must-revalidate`；对之前已被旧浏览器缓存的站点，需按 `Ctrl+F5` 强制刷新（或清除「缓存的图片和文件」，并在 `F12` → `Application` → `Service Workers` 中注销旧版遗留 Worker）。

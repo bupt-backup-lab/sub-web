@@ -81,6 +81,7 @@ test('round trip preserves Surge version, filters, explicit booleans, and repeat
     clientType: 'surge&ver=3',
     sourceSubUrl: 'https://source.example/A?a=1&b=2\r\nss://example',
     remoteConfig: 'https://config.example/test?token=a+b',
+    ghProxy: 'https://gh.example.com/proxy/',
     excludeRemarks: '香港|日本',
     includeRemarks: 'a & b',
     filename: '节点 #1',
@@ -97,7 +98,7 @@ test('round trip preserves Surge version, filters, explicit booleans, and repeat
   const result = parseUrl(url)
   assert.equal(result.success, true)
   assert.equal(result.form.clientType, form.clientType)
-  for (const field of ['remoteConfig', 'excludeRemarks', 'includeRemarks', 'filename', 'emoji', 'scv', 'expand', 'udp', 'insert']) {
+  for (const field of ['remoteConfig', 'ghProxy', 'excludeRemarks', 'includeRemarks', 'filename', 'emoji', 'scv', 'expand', 'udp', 'insert']) {
     assert.equal(result.form[field], form[field], field)
   }
   assert.equal(result.form.tpl.surge.doh, true)

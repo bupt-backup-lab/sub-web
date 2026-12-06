@@ -3,6 +3,7 @@ import { processSubUrl } from '@/utils/formatters'
 
 const stringParams = {
   remoteConfig: 'config',
+  ghProxy: 'gh_proxy',
   excludeRemarks: 'exclude',
   includeRemarks: 'include',
   filename: 'filename'
@@ -24,6 +25,7 @@ export function createSubscriptionForm() {
     clientType: '',
     customBackend: '',
     remoteConfig: '',
+    ghProxy: '',
     excludeRemarks: '',
     includeRemarks: '',
     filename: '',
@@ -63,7 +65,8 @@ export function useSubscription(defaultBackend = '') {
 
     if (advanced === '2') {
       for (const [field, param] of Object.entries(stringParams)) {
-        if (form[field]) params.set(param, form[field])
+        const value = field === 'ghProxy' ? String(form[field] || '').trim() : form[field]
+        if (value) params.set(param, value)
       }
       if (form.appendType) params.set('append_type', true)
       for (const [field, param] of Object.entries(booleanParams)) {

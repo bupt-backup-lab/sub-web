@@ -42,6 +42,11 @@
                     </el-option-group>
                   </el-select>
                 </el-form-item>
+                <el-form-item label="GitHub 代理:">
+                  <el-input v-model.trim="form.ghProxy" clearable
+                    placeholder="可选，如 https://gh.example.com/（本地长期缓存，留空则默认拉取）"
+                    @blur="saveGhProxy" @clear="saveGhProxy" @change="saveGhProxy" />
+                </el-form-item>
                 <el-form-item label="Include:">
                   <el-input v-model="form.includeRemarks" placeholder="节点名包含的关键字，支持正则" />
                 </el-form-item>
@@ -240,7 +245,7 @@ import { CLIENT_TYPES } from '@/config/client-types';
 import { REMOTE_CONFIGS, getOptionTargets } from '@/config/remote-configs';
 
 // 导入Composables
-import { useSubscriptionForm, addCustomParam, saveSubUrl as saveSubscriptionUrl } from '@/composables/useSubscriptionForm';
+import { useSubscriptionForm, addCustomParam, saveSubUrl as saveSubscriptionUrl, saveGhProxy as saveGithubProxy } from '@/composables/useSubscriptionForm';
 import { useSubscription } from '@/composables/useSubscription';
 import { useGeneratedLinks } from '@/composables/useGeneratedLinks'
 
@@ -382,6 +387,10 @@ export default {
       }
     },
 
+    'form.ghProxy'() {
+      this.saveGhProxy()
+    },
+
     dialogUploadConfigVisible(visible) {
       if (!visible) {
         this.uploadResultUrl = "";
@@ -397,6 +406,12 @@ export default {
       const cachedUrl = getLocalStorageItem('sourceSubUrl');
       if (cachedUrl) {
         this.form.sourceSubUrl = cachedUrl;
+      }
+    }
+    if (typeof localStorage !== 'undefined') {
+      const cachedGhProxy = getLocalStorageItem('ghProxy');
+      if (cachedGhProxy) {
+        this.form.ghProxy = cachedGhProxy;
       }
     }
   },
@@ -578,6 +593,10 @@ export default {
     // 表单相关方法
     saveSubUrl() {
       saveSubscriptionUrl(this.form);
+    },
+
+    saveGhProxy() {
+      saveGithubProxy(this.form);
     },
 
     addCustomParam() {
