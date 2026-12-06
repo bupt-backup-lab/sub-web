@@ -333,3 +333,15 @@ test('parseRemoteConfigs supports grouped JSON, flat JSON, and falls back safely
   const flat = [{ label: 'Rule2', value: 'https://example.com/2.ini' }]
   assert.deepEqual(parseRemoteConfigs(JSON.stringify(flat)), [{ label: 'Custom', options: flat }])
 })
+
+test('CLIENT_TYPES places sing-box second and getDefaultRemoteConfigForTarget picks matching built-ins', async () => {
+  const { CLIENT_TYPES } = await server.ssrLoadModule('/src/config/client-types.js')
+  const { getDefaultRemoteConfigForTarget, DEFAULT_REMOTE_CONFIGS } = await server.ssrLoadModule('/src/config/remote-configs.js')
+
+  const entries = Object.values(CLIENT_TYPES)
+  assert.equal(entries[0], 'mihomo')
+  assert.equal(entries[1], 'singbox')
+  assert.equal(getDefaultRemoteConfigForTarget('mihomo', DEFAULT_REMOTE_CONFIGS), 'local://mihomo-universal.yaml')
+  assert.equal(getDefaultRemoteConfigForTarget('singbox', DEFAULT_REMOTE_CONFIGS), 'local://singbox-universal.json')
+  assert.equal(getDefaultRemoteConfigForTarget('surge', DEFAULT_REMOTE_CONFIGS), '')
+})

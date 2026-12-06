@@ -242,7 +242,7 @@ import {
 // 导入配置
 import { CONSTANTS } from '@/config/constants';
 import { CLIENT_TYPES } from '@/config/client-types';
-import { REMOTE_CONFIGS, getOptionTargets } from '@/config/remote-configs';
+import { REMOTE_CONFIGS, getDefaultRemoteConfigForTarget, getOptionTargets } from '@/config/remote-configs';
 
 // 导入Composables
 import { useSubscriptionForm, addCustomParam, saveSubUrl as saveSubscriptionUrl, saveGhProxy as saveGithubProxy } from '@/composables/useSubscriptionForm';
@@ -285,6 +285,7 @@ export default {
       // 状态
       backendVersion: "",
       generatedLinks: useGeneratedLinks(),
+      skipNextAutoRemoteConfig: false,
       uploading: false,
       parsing: false,
       dialogUploadConfigVisible: false,
@@ -375,14 +376,25 @@ export default {
   },
   watch: {
     'form.clientType'(newVal) {
-      if (!this.form.remoteConfig) return
+      if (this.skipNextAutoRemoteConfig) {
+        this.skipNextAutoRemoteConfig = false
+        return
+      }
       const [target] = (newVal || '').split('&ver=')
-      for (const group of this.options.remoteConfig) {
-        const matched = (group.options || []).find(item => item.value === this.form.remoteConfig)
-        const targets = matched ? getOptionTargets(matched) : null
-        if (targets && !targets.includes(target)) {
-          this.form.remoteConfig = ''
-          break
+      if (this.form.remoteConfig) {
+        for (const group of this.options.remoteConfig) {
+          const matched = (group.options || []).find(item => item.value === this.form.remoteConfig)
+          const targets = matched ? getOptionTargets(matched) : null
+          if (targets && !targets.includes(target)) {
+            this.form.remoteConfig = ''
+            break
+          }
+        }
+      }
+      if (!this.form.remoteConfig) {
+        const defaultConfig = getDefaultRemoteConfigForTarget(target, this.options.remoteConfig)
+        if (defaultConfig) {
+          this.form.remoteConfig = defaultConfig
         }
       }
     },
@@ -546,6 +558,7 @@ export default {
           this.$message.error(result.message)
           return false
         }
+        this.skipNextAutoRemoteConfig = this.form.clientType !== result.form.clientType
         this.form = result.form
         this.customParams = result.customParams
         this.dialogLoadConfigVisible = false

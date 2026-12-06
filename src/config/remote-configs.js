@@ -56,11 +56,36 @@ const BUILTIN_TEMPLATE_TARGETS = {
   'local://singbox-universal.json': ['singbox']
 }
 
+const AUTO_DEFAULT_REMOTE_CONFIGS = {
+  mihomo: 'local://mihomo-universal.yaml',
+  singbox: 'local://singbox-universal.json'
+}
+
 export function getOptionTargets(item) {
   if (Array.isArray(item?.targets) && item.targets.length > 0) {
     return item.targets
   }
   return BUILTIN_TEMPLATE_TARGETS[item?.value] || null
+}
+
+/**
+ * 为指定客户端返回默认推荐的远程配置值（仅当列表中存在匹配项时返回）
+ */
+export function getDefaultRemoteConfigForTarget(target, remoteConfigGroups = REMOTE_CONFIGS) {
+  const preferredValue = AUTO_DEFAULT_REMOTE_CONFIGS[target]
+  if (!preferredValue) return ''
+  for (const group of remoteConfigGroups || []) {
+    const exact = (group.options || []).find(item => item.value === preferredValue)
+    if (exact) return exact.value
+  }
+  for (const group of remoteConfigGroups || []) {
+    const matched = (group.options || []).find(item => {
+      const targets = getOptionTargets(item)
+      return targets && targets.includes(target)
+    })
+    if (matched) return matched.value
+  }
+  return ''
 }
 
 /**

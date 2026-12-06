@@ -6,13 +6,13 @@
 
 ## 一、本分支相对 `feat/ghcr-static` 的改动
 
-1. **客户端列表精简、默认切换为 `Mihomo (Clash.Meta)`**（[src/config/client-types.js](../src/config/client-types.js)、[src/config/constants.js](../src/config/constants.js)）
-   - 将 **`Mihomo (Clash.Meta)`（`mihomo`）** 置顶为下拉框第一项并设为默认客户端，开箱即支持 VLESS Reality、Hysteria2、TUIC、AnyTLS、SS-2022 等现代协议。
+1. **客户端列表精简、默认切换为 `Mihomo (Clash.Meta)` 且 `sing-box` 排第二**（[src/config/client-types.js](../src/config/client-types.js)、[src/config/constants.js](../src/config/constants.js)）
+   - 将 **`Mihomo (Clash.Meta)`（`mihomo`）** 置顶为下拉框第一项并设为默认客户端，**`sing-box`** 紧随其后排在第二位，开箱即支持 VLESS Reality、Hysteria2、TUIC、AnyTLS、SS-2022 等现代协议。
    - 新增主流目标：`Stash`、`Shadowrocket`、`Egern`、`URI`、`JSON`；保留 `Clash`（传统内核）、`sing-box`（1.14 规范）、`Surge`、`Surge3`、`Loon`、`QuantumultX`、`Surfboard`、`V2Ray`。
    - 移除已过时目标（`Mellow`、`ClashR`、`Quantumult`、`ss`、`ssd`、`sssub`、`ssr`、`Trojan`）。
-2. **远程配置支持一键清空、按客户端联动过滤与本地模板直填**（[src/views/Subconverter.vue](../src/views/Subconverter.vue)、[src/config/remote-configs.js](../src/config/remote-configs.js)）
+2. **远程配置支持一键清空、自动联动选中与本地模板直填**（[src/views/Subconverter.vue](../src/views/Subconverter.vue)、[src/config/remote-configs.js](../src/config/remote-configs.js)）
    - 「远程配置」下拉框启用 `clearable`（鼠标悬停可点击右侧 `×` 一键撤销清空）及 `allow-create`（可直接输入任意远程配置 URL 或 `local://文件名`）。
-   - 支持按当前选中的客户端过滤模板选项（选项可带 `"targets": ["mihomo", ...]` 字段）：例如选 `Mihomo` 时自动隐藏仅适用于 `sing-box` 的模板，切换客户端时若当前选中了不匹配的专属模板会自动清空。
+   - 支持按当前选中的客户端过滤模板选项（选项可带 `"targets": ["mihomo", ...]` 字段）：选 **`Mihomo`** 时自动选中 `local://mihomo-universal.yaml`，切换为 **`sing-box`** 时自动切换为 `local://singbox-universal.json`（同时隐藏不兼容模板；手动点 `×` 取消后在当前客户端下会保持留空，不会强制回填）。
 3. **后端版本号解析与参数对齐**（[src/utils/formatters.js](../src/utils/formatters.js)、[src/composables/useSubscription.js](../src/composables/useSubscription.js)）
    - `formatVersion` 同时识别 `subconverter` 与 `sub-store-convert` 返回的 `/version` 格式。
    - `mihomo` 与 `stash` 与 `clash` 一样传递 `clash.doh`、`new_name` 等选项。
