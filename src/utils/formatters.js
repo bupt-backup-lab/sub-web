@@ -22,10 +22,10 @@ export const formatErrorMessage = (error) => {
  * @returns {string} 清理后的版本信息
  */
 export const formatVersion = (version) => {
-  let cleaned = version.replace(/backend\n$/gm, "");
-  cleaned = cleaned.replace("subconverter", "");
-  return cleaned;
-};
+  let cleaned = String(version || '').replace(/backend\n$/gm, '')
+  cleaned = cleaned.replace(/^(subconverter|sub-store-convert)\s*/i, '').trim()
+  return cleaned
+}
 
 /**
  * 处理订阅链接（去除换行符）

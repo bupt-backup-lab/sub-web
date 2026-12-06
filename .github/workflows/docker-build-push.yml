@@ -5,6 +5,7 @@ on:
     branches:
       - master
       - feat/ghcr-static
+      - feat/sub-store-convert
   workflow_dispatch:
 
 jobs:

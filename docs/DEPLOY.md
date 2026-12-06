@@ -1,62 +1,58 @@
-# sub-web 容器化、静态部署与维护指南
+# sub-web（`feat/sub-store-convert` 分支）部署与使用文档
 
-本文档说明 `feat/ghcr-static` 分支的全部运行时环境变量、远程规则配置、静态产物使用方式以及日常升级与维护。
-
----
-
-## 一、本分支改动内容
-
-1. **GitHub Packages (GHCR) 多架构镜像**（`.github/workflows/docker-build-push.yml`）
-   - 保留 `linux/amd64` 与 `linux/arm64` 双架构。
-   - 推送至 `ghcr.io/bupt-backup-lab/sub-web`（分支标签 `:feat-ghcr-static`，合并 `master` 后为 `:latest`）。
-2. **远程规则支持环境变量配置**（`src/config/remote-configs.js`、`docker/40-subweb-config.sh`）
-   - 新增 `VITE_REMOTE_CONFIGS` 运行时环境变量，可在 `docker-compose` 的 `environment:` 中通过 JSON 自定义「远程配置」下拉菜单，无需改代码重编译。
-3. **纯静态压缩包自动构建**（`.github/workflows/build.yml`）
-   - 每次构建除 Docker 镜像外，还会产出 `sub-web-dist.tar.gz`（Artifact 名：`sub-web-dist-tarball`，保留 30 天）。
-
-> **首次部署提示**：请在 GitHub **Packages** 页面将 `sub-web` 可见性设为 **Public**。
+本文档面向 **`feat/sub-store-convert`** 分支，说明如何配合 `sub-store-convert`（替代原 C++ `subconverter`）及 `MyUrls` 部署、配置与日常维护。
 
 ---
 
-## 二、全部运行时环境变量
+## 一、本分支相对 `feat/ghcr-static` 的改动
 
-镜像启动时会通过 `docker/40-subweb-config.sh` 将以下环境变量动态写入 `/usr/share/nginx/html/config.js`，直接改 `docker-compose` 的 `environment:` 并重建容器即可生效：
+1. **客户端列表精简与新协议对齐**（[src/config/client-types.js](../src/config/client-types.js)）
+   - 新增主流客户端目标：**`Mihomo (Clash.Meta)`（`mihomo`）**、**`Stash`（`stash`）**、**`Shadowrocket`（`shadowrocket`）**、**`Egern`（`egern`）**、**`URI`（`uri`）**、**`JSON`（`json`）**。
+   - 保留 `Clash`、`sing-box`、`Surge`、`Surge3`、`Loon`、`QuantumultX`、`Surfboard`、`V2Ray`。
+   - 移除已过时目标（`Mellow`、`ClashR`、`Quantumult`、`ss`、`ssd`、`sssub`、`ssr`、`Trojan`）。
+   - **重要提示**：如果节点包含 VLESS Reality、Hysteria2、TUIC、AnyTLS 等新协议，客户端请选择 **`Mihomo (Clash.Meta)`** 或 **`sing-box`**，避免选旧版 `Clash` 被内核规则过滤掉。
+2. **后端版本号解析兼容**（[src/utils/formatters.js](../src/utils/formatters.js)）
+   - `formatVersion` 同时识别 `subconverter` 与 `sub-store-convert` 返回的 `/version` 格式。
+3. **参数透传对齐**（[src/composables/useSubscription.js](../src/composables/useSubscription.js)）
+   - `mihomo` 与 `stash` 与 `clash` 一样传递 `clash.doh`、`new_name` 等选项。
+4. **模板示例与 Compose 联动**
+   - 新增精简 YAML 模板示例：[subweb-configs/split.yaml](../subweb-configs/split.yaml)（原 [subweb-configs/split.ini](../subweb-configs/split.ini) 与 [subweb-configs/base.yml](../subweb-configs/base.yml) 仍完全可用）。
+   - CI 同时构建并推送多架构镜像 `ghcr.io/bupt-backup-lab/sub-web:feat-sub-store-convert`（以及静态包 Artifact `sub-web-dist-tarball`）。
 
-| 变量名 | 说明 | 示例值 |
-| :--- | :--- | :--- |
-| `VITE_SUBCONVERTER_DEFAULT_BACKEND` | 默认转换后端（必须填公网 `https://` 域名，自动补全 `/sub?`） | `https://sub.example.com` |
-| `VITE_MYURLS_API` | 短链接 API（末尾带 `/short`） | `https://s.example.com/short` |
-| `VITE_REMOTE_CONFIGS` | 自定义远程规则 JSON（支持分组格式或扁平 `[{label,value}]` 数组；留空或无效 JSON 时回退默认列表） | 见下文示例 |
-| `VITE_CONFIG_UPLOAD_API` | 配置文件上传后端（建议留空避免走第三方托管） | `""` |
-| `VITE_USE_STORAGE` | 是否在浏览器本地记住输入与选择 | `"true"` |
-| `VITE_CACHE_TTL` | 浏览器本地缓存秒数 | `"86400"` |
-| `VITE_PROJECT` | 右上角项目地址 | `https://github.com/bupt-backup-lab/sub-web` |
-| `VITE_BOT_LINK` | 社区链接 | `""` |
-| `VITE_BACKEND_RELEASE` | 后端发布页链接 | `""` |
-| `VITE_SUBCONVERTER_REMOTE_CONFIG` | 远程配置示例链接 | `""` |
-| `VITE_SUBCONVERTER_DOC_ADVANCED` | 进阶文档链接 | `""` |
-
-### `VITE_REMOTE_CONFIGS` 写法示例
-
-**1. 分组格式（推荐）：**
-```yaml
-VITE_REMOTE_CONFIGS: '[{"label":"Clash 规则","options":[{"label":"ACL4SSR 默认","value":"https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online.ini"},{"label":"精简规则","value":"https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online_Mini.ini"}]}]'
-```
-
-**2. 扁平格式（自动归入 `Custom` 分组）：**
-```yaml
-VITE_REMOTE_CONFIGS: '[{"label":"ACL4SSR 默认","value":"https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online.ini"}]'
-```
+> **首次部署提示**：请在 GitHub **Packages** 页面确认 `sub-web` 与 `sub-store-convert` 包可见性为 **Public**（或已配置拉取凭据）。
 
 ---
 
-## 三、部署方式
+## 二、全套 Compose 示例（替换 `subconverter`，保留 `myurls`）
 
-### 方式 1：Docker / Podman 容器（推荐，配合宿主机 Nginx）
+`MyUrls` 仅负责长链接缩短与 `302` 跳转，与转换后端无耦合，**现有 `ghcr.io/bupt-backup-lab/myurls:feat/ghcr-sqlite-cors` 无需任何改造**，直接保留即可；只需把原来的 `subconverter` 容器替换为 `sub-store-convert`（注意容器内端口已由 `25500` 变为 **`3000`**）：
 
 ```yaml
+services:
+  # 1. 替代原 ghcr.io/metacubex/subconverter
+  # 源码：https://github.com/bupt-backup-lab/sub-store-convert/tree/feat/subconverter-compat
+  # 文档：https://github.com/bupt-backup-lab/sub-store-convert/blob/feat/subconverter-compat/docs/DEPLOY.md
+  sub-store-convert:
+    image: ghcr.io/bupt-backup-lab/sub-store-convert:feat-subconverter-compat
+    container_name: sub-store-convert
+    restart: always
+    environment:
+      PORT: "3000"
+      CONFIG_DIR: /app/configs
+      # 可选：当订阅请求未带 ?config= 且未指定 ?list=true 时使用的默认模板
+      # DEFAULT_CONFIG: "local://default.yaml"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      # 可选：挂载宿主机自定义 .ini / .yaml / .json 模板目录，可通过 ?config=local://xxx.yaml 引用
+      - ./configs:/app/configs:ro
+    networks:
+      - web-net
+
+  # 2. 新分支 sub-web
+  # 源码：https://github.com/bupt-backup-lab/sub-web/tree/feat/sub-store-convert
   subweb:
-    image: ghcr.io/bupt-backup-lab/sub-web:feat-ghcr-static
+    image: ghcr.io/bupt-backup-lab/sub-web:feat-sub-store-convert
     container_name: subweb
     restart: always
     environment:
@@ -65,57 +61,73 @@ VITE_REMOTE_CONFIGS: '[{"label":"ACL4SSR 默认","value":"https://raw.githubuser
       VITE_CONFIG_UPLOAD_API: ""
       VITE_USE_STORAGE: "true"
       VITE_CACHE_TTL: "86400"
-      VITE_REMOTE_CONFIGS: '[{"label":"我的规则","options":[{"label":"ACL4SSR","value":"https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online.ini"}]}]'
+      # 支持混合填入 .ini（含原有 ACL4SSR / split.ini）或 .yaml / .json 模板，也支持 local://xxx.yaml
+      VITE_REMOTE_CONFIGS: '[{"label":"Clash / Mihomo 规则","options":[{"label":"通用 YAML 模板（内置）","value":"local://default.yaml"},{"label":"ACL4SSR 默认","value":"https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online.ini"},{"label":"ACL4SSR 精简","value":"https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online_Mini.ini"}]}]'
     ports:
-      - "127.0.0.1:8080:80"
+      - "127.0.0.1:8081:80"
+    networks:
+      - web-net
+
+  # 3. 原有 myurls（无需任何修改）
+  myurls:
+    image: ghcr.io/bupt-backup-lab/myurls:feat/ghcr-sqlite-cors
+    container_name: myurls
+    restart: always
+    environment:
+      MYURLS_PORT: "8080"
+      MYURLS_PROTO: "https"
+      MYURLS_DOMAIN: "s.example.com"
+      MYURLS_STORAGE_TYPE: "sqlite"
+      MYURLS_STORAGE_SQLITE_FILE: "/app/data/myurls.db"
+      MYURLS_STORAGE_CACHE_ENABLED: "true"
+      MYURLS_STORAGE_CACHE_SIZE: "128"
+      MYURLS_STORAGE_CACHE_TTL: "300"
+      MYURLS_CORS_ALLOW_ORIGIN: "*"
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./data/myurls/db:/app/data
+      - ./data/myurls/logs:/app/logs
     networks:
       - web-net
 ```
 
-### 方式 2：纯静态文件（放入宿主机 Nginx 或 Cloudflare Pages）
-
-1. 从 GitHub Actions 的 `Build` 流水线下载 `sub-web-dist-tarball`，解压到例如 `/var/www/sub-web/`。
-2. 在该目录下编辑 `config.js`：
-   ```js
-   window.__SUB_WEB_CONFIG__ = {
-     VITE_SUBCONVERTER_DEFAULT_BACKEND: "https://sub.example.com",
-     VITE_MYURLS_API: "https://s.example.com/short",
-     VITE_CONFIG_UPLOAD_API: "",
-     VITE_USE_STORAGE: "true",
-     VITE_CACHE_TTL: "86400",
-     VITE_REMOTE_CONFIGS: '[{"label":"我的规则","options":[{"label":"ACL4SSR","value":"https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online.ini"}]}]'
-   }
-   ```
-3. 宿主机 Nginx 配置（注意禁用 `config.js` 强缓存）：
-   ```nginx
-   server {
-       listen 80;
-       server_name subweb.example.com;
-       root /var/www/sub-web;
-       index index.html;
-
-       location / {
-           try_files $uri $uri/ /index.html;
-       }
-
-       location = /config.js {
-           add_header Cache-Control "no-cache";
-       }
-   }
-   ```
+> 宿主机 Nginx / Cloudflare Tunnel 反代时，分别将转换域名（`https://sub.example.com`）、短链域名（`https://s.example.com`）与前端域名反代到对应的本地监听端口即可。
 
 ---
 
-## 四、升级、更新与维护
+## 三、全部运行时环境变量
 
-1. **更新容器配置**：修改 `compose.yaml` 中环境变量后执行 `docker compose up -d`（容器重启即自动重写 `config.js`）。
-2. **升级镜像版本**：
+与 `feat/ghcr-static` 完全一致，容器启动时通过 `docker/40-subweb-config.sh` 写入 `/usr/share/nginx/html/config.js`：
+
+| 变量名 | 说明 | 示例值 |
+| :--- | :--- | :--- |
+| `VITE_SUBCONVERTER_DEFAULT_BACKEND` | 默认转换后端（自动补全 `/sub?`） | `https://sub.example.com` |
+| `VITE_MYURLS_API` | 短链接 API（末尾带 `/short`） | `https://s.example.com/short` |
+| `VITE_REMOTE_CONFIGS` | 自定义远程配置下拉列表 JSON（支持 `.ini`、`.yaml`、`.json` URL 或 `local://` 名称） | 见上文示例 |
+| `VITE_CONFIG_UPLOAD_API` | 配置上传接口（建议留空） | `""` |
+| `VITE_USE_STORAGE` | 是否本地记住订阅链接 | `"true"` |
+| `VITE_CACHE_TTL` | 本地缓存秒数 | `"86400"` |
+| `VITE_PROJECT` | 右上角 GitHub 项目跳转链接 | `https://github.com/bupt-backup-lab/sub-web` |
+| `VITE_BACKEND_RELEASE` | 后端仓库/发布页跳转链接 | `https://github.com/bupt-backup-lab/sub-store-convert` |
+
+---
+
+## 四、使用技巧与日常维护
+
+1. **客户端选择建议**
+   - Clash Verge Rev / FlClash / Mihomo Party / Stash 等：在界面「客户端」下拉框选 **`Mihomo (Clash.Meta)`**（或 `Stash`）。
+   - sing-box（SFA/SFM/SFI）：选 **`sing-box`**。
+   - **规则展开开关**：使用 Clash/Mihomo 时，默认不勾选「规则展开」（`expand=false`），后端会生成轻量 `rule-providers`，由客户端自行缓存规则；如需要把全部规则直接写死进配置文件（例如 Surge/Loon 或离线场景），勾选「规则展开」（`expand=true`）即可。
+2. **使用自定义精简模板**
+   - 可以把 `split.yaml` 放到宿主机挂载目录 `./configs/split.yaml`，然后在 `VITE_REMOTE_CONFIGS` 中把 `value` 填成 `"local://split.yaml"`，或者填入托管在 GitHub/Nginx 上的 `.yaml` / `.json` / `.ini` 直链。
+3. **升级镜像（Podman / Docker）**
    ```bash
-   docker compose pull subweb && docker compose up -d subweb
+   podman compose pull sub-store-convert subweb
+   podman compose up -d sub-store-convert subweb
    ```
-3. **检查注入结果**：若修改环境变量后界面未生效，可直接查看容器内生成的 `config.js`：
+4. **排查配置注入**
    ```bash
-   docker exec subweb cat /usr/share/nginx/html/config.js
+   podman exec subweb cat /usr/share/nginx/html/config.js
    ```
-   若文件内容正确但浏览器仍旧，按 `Ctrl+F5` 强制刷新即可。
-4. **注意域名规范**：所有前端、后端、短链域名均不可含下划线 `_`，且必须统一使用 `https://`。
+   若页面旧缓存未刷新，按 `Ctrl+F5` 强制刷新即可。

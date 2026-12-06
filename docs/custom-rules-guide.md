@@ -55,11 +55,11 @@ services:
       # 同网络容器内网访问用 http://subweb/configs/split.ini；跨主机或公网访问请用 https://subweb.example.com/configs/split.ini
       VITE_REMOTE_CONFIGS: '[{"label":"我的规则","options":[{"label":"通用分流（MetaCubeX）","value":"http://subweb/configs/split.ini"}]},{"label":"Clash 规则","options":[{"label":"ACL4SSR 默认","value":"https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online.ini"},{"label":"精简规则","value":"https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online_Mini.ini"}]}]'
     ports:
-      - "127.0.0.1:39327:80"
+      - "127.0.0.1:8081:80"
     volumes:
       - ./subweb-configs:/usr/share/nginx/html/configs:ro
     networks:
-      - podnetv6
+      - web-net
 ```
 
 **为什么这样挂载有效且不需要重建镜像？**
@@ -68,13 +68,13 @@ services:
 - **SELinux 系统注意**：如果你使用的是 RHEL / Rocky / AlmaLinux / Fedora 等开启了 SELinux 的系统，Podman 挂载卷建议写成 `:ro,Z`（即 `./subweb-configs:/usr/share/nginx/html/configs:ro,Z`）；Debian / Ubuntu 使用 `:ro` 即可。
 
 #### 内网地址 vs 公网地址怎么选？
-- **同网络容器互通**（`subconverter` 与 `subweb` 在同一个 `podnetv6` 网络中）：
+- **同网络容器互通**（`subconverter` 与 `subweb` 在同一个 `web-net` 网络中）：
   - `split.ini` 内写 `clash_rule_base=http://subweb/configs/base.yml`
   - `VITE_REMOTE_CONFIGS` 内写 `http://subweb/configs/split.ini`
   - 优点：不绕公网 HTTPS 回环，不依赖域名解析，响应极快。
   - 注意：这样生成的订阅链接里会包含 `config=http%3A%2F%2Fsubweb%2Fconfigs%2Fsplit.ini`，该链接只能由**你的** `sub.example.com` 后端解析（如果把订阅链接拿去给别人的公共 subconverter 后端转换会访问不到 `http://subweb`）。
 - **公网反代访问**（`subconverter` 在另一台机器，或希望该链接对任何公共后端都通用）：
-  - 先将 `subweb` 的 `127.0.0.1:39327` 通过 Nginx / Caddy 反代到 `https://subweb.example.com`。
+  - 先将 `subweb` 的 `127.0.0.1:8081` 通过 Nginx / Caddy 反代到 `https://subweb.example.com`。
   - 把 `split.ini` 中的 `clash_rule_base` 改为 `https://subweb.example.com/configs/base.yml`。
   - 把 `VITE_REMOTE_CONFIGS` 中的 `value` 改为 `https://subweb.example.com/configs/split.ini`。
 
@@ -101,13 +101,13 @@ services:
 
 ## 三、容器网络连通性检查（Docker & Podman）
 
-当你打算使用 `http://subweb/configs/...` 内网互通方案时，请先确认 `subconverter` 和 `subweb` 在同一个自定义网络（例如 `podnetv6`）中，且后端容器能从内网访问到 `subweb`。
+当你打算使用 `http://subweb/configs/...` 内网互通方案时，请先确认 `subconverter` 和 `subweb` 在同一个自定义网络（例如 `web-net`）中，且后端容器能从内网访问到 `subweb`。
 
 ### 1. Podman 环境测试命令
 
 ```bash
-# 查看 podnetv6 网络中的所有容器名（注意：Podman 模板不支持 .IPv4Address，直接输出 .Name 即可）
-podman network inspect podnetv6 --format '{{range .Containers}}{{.Name}}{{"\n"}}{{end}}'
+# 查看 web-net 网络中的所有容器名（注意：Podman 模板不支持 .IPv4Address，直接输出 .Name 即可）
+podman network inspect web-net --format '{{range .Containers}}{{.Name}}{{"\n"}}{{end}}'
 
 # 查看容器运行状态与所属网络
 podman ps --format "table {{.Names}}\t{{.Status}}\t{{.Networks}}"
@@ -125,9 +125,9 @@ myurls
 
 # podman ps 输出包含：
 NAMES         STATUS        NETWORKS
-subconverter  Up 2 days     podnetv6
-subweb        Up 2 days     podnetv6
-myurls        Up 2 days     podnetv6
+subconverter  Up 2 days     web-net
+subweb        Up 2 days     web-net
+myurls        Up 2 days     web-net
 
 # exec wget 输出会直接打印 window.__SUB_WEB_CONFIG__ = { ... }
 ```
@@ -135,8 +135,8 @@ myurls        Up 2 days     podnetv6
 ### 2. Docker 环境测试命令
 
 ```bash
-# 查看 podnetv6 网络中的容器名称与内网 IP
-docker network inspect podnetv6 --format '{{range .Containers}}{{.Name}} -> {{.IPv4Address}}{{"\n"}}{{end}}'
+# 查看 web-net 网络中的容器名称与内网 IP
+docker network inspect web-net --format '{{range .Containers}}{{.Name}} -> {{.IPv4Address}}{{"\n"}}{{end}}'
 
 # 查看容器运行状态与所属网络
 docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Networks}}"

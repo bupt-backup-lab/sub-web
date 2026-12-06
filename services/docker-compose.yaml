@@ -1,7 +1,19 @@
 version: "3"
 services:
+  sub-store-convert:
+    image: ghcr.io/bupt-backup-lab/sub-store-convert:feat-subconverter-compat
+    container_name: sub-store-convert
+    restart: always
+    ports:
+      - "${SUBCONVERTER_PORT:-3000}:3000"
+    environment:
+      PORT: "3000"
+      CONFIG_DIR: /app/configs
+    volumes:
+      - ../subweb-configs:/app/configs:ro
+
   subweb:
-    build: ../.
+    image: ghcr.io/bupt-backup-lab/sub-web:feat-sub-store-convert
     container_name: subweb
     restart: always
     ports: 

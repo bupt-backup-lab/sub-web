@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [ master, dev, feat/ghcr-static ]
+    branches: [ master, dev, feat/ghcr-static, feat/sub-store-convert ]
   pull_request:
     branches: [ master, dev ]
 

@@ -71,7 +71,7 @@ export function useSubscription(defaultBackend = '') {
       }
       if (form.udp !== null) params.set('udp', form.udp)
       if (form.tpl.surge.doh) params.set('surge.doh', true)
-      if (target === 'clash') {
+      if (target === 'clash' || target === 'mihomo' || target === 'stash') {
         if (form.tpl.clash.doh) params.set('clash.doh', true)
         params.set('new_name', form.new_name)
       }
