@@ -17,8 +17,11 @@
    - `formatVersion` 同时识别 `subconverter` 与 `sub-store-convert` 返回的 `/version` 格式。
    - `mihomo` 与 `stash` 与 `clash` 一样传递 `clash.doh`、`new_name` 等选项。
 4. **模板示例与 Compose 联动**
-   - 新增内置通用模板与本地副本：[subweb-configs/mihomo-universal.yaml](../subweb-configs/mihomo-universal.yaml)、[subweb-configs/singbox-universal.json](../subweb-configs/singbox-universal.json)、[subweb-configs/split.yaml](../subweb-configs/split.yaml)，同时在默认「远程配置」下拉顶部预置 `local://mihomo-universal.yaml`、`local://singbox-universal.json`、`local://default.yaml`（原 [subweb-configs/split.ini](../subweb-configs/split.ini) 与 [subweb-configs/base.yml](../subweb-configs/base.yml) 仍完全可用）。
+   - 新增内置通用模板与本地副本：[subweb-configs/mihomo-universal.yaml](../subweb-configs/mihomo-universal.yaml)、[subweb-configs/singbox-universal.json](../subweb-configs/singbox-universal.json)、[subweb-configs/split.yaml](../subweb-configs/split.yaml)，并在默认「远程配置」下拉顶部预置 `local://mihomo-universal.yaml`（Mihomo/Clash/Stash 可见）与 `local://singbox-universal.json`（仅 sing-box 可见），原 [subweb-configs/split.ini](../subweb-configs/split.ini) 与 [subweb-configs/base.yml](../subweb-configs/base.yml) 仍完全可用。
    - CI 同时构建并推送多架构镜像 `ghcr.io/bupt-backup-lab/sub-web:feat-sub-store-convert`（以及静态包 Artifact `sub-web-dist-tarball`）。
+5. **支持的协议与订阅互转范围**
+   - 支持把 **Base64 订阅 / `ssd://` / 单节点 URI（`ss`、`ssr`、`vmess`、`vless`、`trojan`、`hysteria`、`hysteria2`、`tuic`、`anytls`、`wireguard`、`mieru`、`socks5`、`http`）/ Clash YAML / Surge / Loon / Quantumult X 配置**（支持多条订阅 `|` 合并）互转为各主流客户端配置或纯节点列表。
+   - 边界说明：目标客户端不支持的协议会被自动跳过（例如旧版 `Clash` 会过滤 VLESS Reality、Hysteria2、TUIC、AnyTLS、SS-2022，请选默认的 **`Mihomo (Clash.Meta)`**）；另外 **`sing-box` 完整 JSON 暂不能直接作为源订阅输入反向互转**。完整矩阵见 [sub-store-convert 文档](https://github.com/bupt-backup-lab/sub-store-convert/blob/feat/subconverter-compat/docs/DEPLOY.md)。
 
 > **首次部署提示**：请在 GitHub **Packages** 页面确认 `sub-web` 与 `sub-store-convert` 包可见性为 **Public**（或已配置拉取凭据）。
 
@@ -41,7 +44,7 @@ services:
       PORT: "3000"
       CONFIG_DIR: /app/configs
       # 可选：当订阅请求未带 ?config= 且未指定 ?list=true 时使用的默认模板
-      # DEFAULT_CONFIG: "local://default.yaml"
+      # DEFAULT_CONFIG: "local://mihomo-universal.yaml"
     ports:
       - "127.0.0.1:3000:3000"
     volumes:
@@ -62,8 +65,9 @@ services:
       VITE_CONFIG_UPLOAD_API: ""
       VITE_USE_STORAGE: "true"
       VITE_CACHE_TTL: "86400"
-      # 支持混合填入内置 local:// 模板、外部 .ini（如 ACL4SSR）或 .yaml / .json 模板 URL
-      VITE_REMOTE_CONFIGS: '[{"label":"内置通用模板","options":[{"label":"Mihomo 通用模板（TUN + Fake-IP + MRS）","value":"local://mihomo-universal.yaml"},{"label":"sing-box 1.14 通用模板（TUN + Fake-IP + SRS）","value":"local://singbox-universal.json"},{"label":"精简通用模板","value":"local://default.yaml"}]},{"label":"Clash / Mihomo 规则","options":[{"label":"ACL4SSR 默认","value":"https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online.ini"},{"label":"ACL4SSR 精简","value":"https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online_Mini.ini"}]}]'
+      # 若不配置 VITE_REMOTE_CONFIGS，前端会自动使用内置默认列表（已含本地模板与 targets 联动过滤）；
+      # 如需自定义，可按需加上 "targets" 控制在哪些客户端下显示：
+      VITE_REMOTE_CONFIGS: '[{"label":"内置通用模板","options":[{"label":"Mihomo 通用模板（TUN + Fake-IP + MRS）","value":"local://mihomo-universal.yaml","targets":["mihomo","clash","stash"]},{"label":"sing-box 1.14 通用模板（TUN + Fake-IP + SRS）","value":"local://singbox-universal.json","targets":["singbox"]}]},{"label":"Clash / Mihomo 规则","options":[{"label":"ACL4SSR 默认","value":"https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online.ini","targets":["mihomo","clash","stash"]},{"label":"ACL4SSR 精简","value":"https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online_Mini.ini","targets":["mihomo","clash","stash"]}]}]'
     ports:
       - "127.0.0.1:8081:80"
     networks:

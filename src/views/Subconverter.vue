@@ -237,7 +237,7 @@ import {
 // 导入配置
 import { CONSTANTS } from '@/config/constants';
 import { CLIENT_TYPES } from '@/config/client-types';
-import { REMOTE_CONFIGS } from '@/config/remote-configs';
+import { REMOTE_CONFIGS, getOptionTargets } from '@/config/remote-configs';
 
 // 导入Composables
 import { useSubscriptionForm, addCustomParam, saveSubUrl as saveSubscriptionUrl } from '@/composables/useSubscriptionForm';
@@ -360,9 +360,10 @@ export default {
       return this.options.remoteConfig
         .map(group => ({
           ...group,
-          options: (group.options || []).filter(
-            item => !Array.isArray(item.targets) || item.targets.length === 0 || item.targets.includes(target)
-          )
+          options: (group.options || []).filter(item => {
+            const targets = getOptionTargets(item)
+            return !targets || targets.includes(target)
+          })
         }))
         .filter(group => group.options.length > 0)
     }
@@ -373,7 +374,8 @@ export default {
       const [target] = (newVal || '').split('&ver=')
       for (const group of this.options.remoteConfig) {
         const matched = (group.options || []).find(item => item.value === this.form.remoteConfig)
-        if (matched && Array.isArray(matched.targets) && matched.targets.length > 0 && !matched.targets.includes(target)) {
+        const targets = matched ? getOptionTargets(matched) : null
+        if (targets && !targets.includes(target)) {
           this.form.remoteConfig = ''
           break
         }

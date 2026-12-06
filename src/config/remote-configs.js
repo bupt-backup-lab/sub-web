@@ -14,10 +14,6 @@ export const DEFAULT_REMOTE_CONFIGS = [
         label: "sing-box 1.14 通用模板（TUN + Fake-IP + SRS）",
         value: "local://singbox-universal.json",
         targets: ["singbox"]
-      },
-      {
-        label: "精简通用分流模板（YAML）",
-        value: "local://default.yaml"
       }
     ]
   },
@@ -54,6 +50,18 @@ export const DEFAULT_REMOTE_CONFIGS = [
     ]
   }
 ];
+
+const BUILTIN_TEMPLATE_TARGETS = {
+  'local://mihomo-universal.yaml': ['mihomo', 'clash', 'stash'],
+  'local://singbox-universal.json': ['singbox']
+}
+
+export function getOptionTargets(item) {
+  if (Array.isArray(item?.targets) && item.targets.length > 0) {
+    return item.targets
+  }
+  return BUILTIN_TEMPLATE_TARGETS[item?.value] || null
+}
 
 /**
  * 解析环境变量传入的远程配置列表，支持分组格式或扁平选项数组；无效或为空时回退默认配置。
