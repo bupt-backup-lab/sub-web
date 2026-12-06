@@ -131,6 +131,9 @@ services:
      - 在 `subweb` 容器增加 `- ./subweb-configs:/usr/share/nginx/html/configs:ro`（不会覆盖前端页面和 `config.js`），然后通过 `http://subweb/configs/split.ini` 或公网反代 `https://.../configs/split.ini` 引用。
 3. **清除页面保存的订阅链接**：
    - 「订阅链接」输入框内容保存在浏览器的 **`localStorage`**（键名 `sourceSubUrl`，受 `VITE_CACHE_TTL` 秒数控制），**不是 Cookie**；仅清除 Cookie 不会清掉它，需在浏览器清除「站点数据 / Local Storage」或将 `VITE_USE_STORAGE` 设为 `"false"`。
+4. **更新镜像后旧浏览器仍显示旧页面**：
+   - 清除 Cookie 和 `localStorage` **不会**清除浏览器的 **HTTP 磁盘缓存**（或历史版本遗留的 Service Worker）。
+   - 本分支已在 [docker/nginx.conf](../docker/nginx.conf) 为 `index.html` 与 `config.js` 加上 `Cache-Control: no-cache, no-store, must-revalidate`；对之前已被旧浏览器缓存的站点，需按 `Ctrl+F5` 强制刷新（或清除「缓存的图片和文件」，并在 `F12` → `Application` → `Service Workers` 中注销旧版遗留 Worker）。
 3. **升级镜像（Podman / Docker）**
    ```bash
    podman compose pull sub-store-convert subweb
