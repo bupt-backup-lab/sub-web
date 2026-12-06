@@ -6,14 +6,14 @@
 
 ## 一、本分支相对 `feat/ghcr-static` 的改动
 
-1. **客户端列表精简与新协议对齐**（[src/config/client-types.js](../src/config/client-types.js)）
-   - 新增主流客户端目标：**`Mihomo (Clash.Meta)`（`mihomo`）**、**`Stash`（`stash`）**、**`Shadowrocket`（`shadowrocket`）**、**`Egern`（`egern`）**、**`URI`（`uri`）**、**`JSON`（`json`）**。
-   - 保留 `Clash`、`sing-box`、`Surge`、`Surge3`、`Loon`、`QuantumultX`、`Surfboard`、`V2Ray`。
+1. **客户端列表精简、默认切换为 `Mihomo (Clash.Meta)`**（[src/config/client-types.js](../src/config/client-types.js)、[src/config/constants.js](../src/config/constants.js)）
+   - 将 **`Mihomo (Clash.Meta)`（`mihomo`）** 置顶为下拉框第一项并设为默认客户端，开箱即支持 VLESS Reality、Hysteria2、TUIC、AnyTLS、SS-2022 等现代协议。
+   - 新增主流目标：`Stash`、`Shadowrocket`、`Egern`、`URI`、`JSON`；保留 `Clash`（传统内核）、`sing-box`（1.12+ 规范）、`Surge`、`Surge3`、`Loon`、`QuantumultX`、`Surfboard`、`V2Ray`。
    - 移除已过时目标（`Mellow`、`ClashR`、`Quantumult`、`ss`、`ssd`、`sssub`、`ssr`、`Trojan`）。
-   - **重要提示**：如果节点包含 VLESS Reality、Hysteria2、TUIC、AnyTLS 等新协议，客户端请选择 **`Mihomo (Clash.Meta)`** 或 **`sing-box`**，避免选旧版 `Clash` 被内核规则过滤掉。
-2. **后端版本号解析兼容**（[src/utils/formatters.js](../src/utils/formatters.js)）
+2. **远程配置支持一键清空与本地模板直填**（[src/views/Subconverter.vue](../src/views/Subconverter.vue)）
+   - 「远程配置」下拉框启用 `clearable`（鼠标悬停可点击右侧 `×` 一键撤销清空）及 `allow-create`（可直接输入任意远程配置 URL 或 `local://文件名`）。
+3. **后端版本号解析与参数对齐**（[src/utils/formatters.js](../src/utils/formatters.js)、[src/composables/useSubscription.js](../src/composables/useSubscription.js)）
    - `formatVersion` 同时识别 `subconverter` 与 `sub-store-convert` 返回的 `/version` 格式。
-3. **参数透传对齐**（[src/composables/useSubscription.js](../src/composables/useSubscription.js)）
    - `mihomo` 与 `stash` 与 `clash` 一样传递 `clash.doh`、`new_name` 等选项。
 4. **模板示例与 Compose 联动**
    - 新增精简 YAML 模板示例：[subweb-configs/split.yaml](../subweb-configs/split.yaml)（原 [subweb-configs/split.ini](../subweb-configs/split.ini) 与 [subweb-configs/base.yml](../subweb-configs/base.yml) 仍完全可用）。
@@ -113,14 +113,20 @@ services:
 
 ---
 
-## 四、使用技巧与日常维护
+## 四、如何使用本地模板与日常维护
 
 1. **客户端选择建议**
-   - Clash Verge Rev / FlClash / Mihomo Party / Stash 等：在界面「客户端」下拉框选 **`Mihomo (Clash.Meta)`**（或 `Stash`）。
-   - sing-box（SFA/SFM/SFI）：选 **`sing-box`**。
+   - Clash Verge Rev / FlClash / Mihomo Party / Stash 等：保持默认的 **`Mihomo (Clash.Meta)`**（或选 `Stash`）。
+   - sing-box（1.12+，SFA/SFM/SFI）：选 **`sing-box`**。
    - **规则展开开关**：使用 Clash/Mihomo 时，默认不勾选「规则展开」（`expand=false`），后端会生成轻量 `rule-providers`，由客户端自行缓存规则；如需要把全部规则直接写死进配置文件（例如 Surge/Loon 或离线场景），勾选「规则展开」（`expand=true`）即可。
-2. **使用自定义精简模板**
-   - 可以把 `split.yaml` 放到宿主机挂载目录 `./configs/split.yaml`，然后在 `VITE_REMOTE_CONFIGS` 中把 `value` 填成 `"local://split.yaml"`，或者填入托管在 GitHub/Nginx 上的 `.yaml` / `.json` / `.ini` 直链。
+2. **使用本地模板的两种方式（改完即生效，无需重建镜像）**
+   - **方式 A：挂载到 `sub-store-convert`（推荐，最快）**
+     1. 把你的 `.yaml` / `.json` / `.ini`（如 `split.yaml`、`split.ini`、`base.yml`）放进宿主机 `./configs/` 目录，并确保 Compose 中给 `sub-store-convert` 挂了 `- ./configs:/app/configs:ro`（Podman 开启 SELinux 时写 `:ro,Z`）。
+     2. 如果 `.ini` 里引用了本地基础模板，把 `clash_rule_base=...` 写成 `clash_rule_base=local://base.yml`。
+     3. 在 `subweb` 页面「远程配置」下拉框**直接输入 `local://split.yaml` 并回车**，或者把 `"value": "local://split.yaml"` 写进 `VITE_REMOTE_CONFIGS` 环境变量。
+     4. 若想撤销已选的远程配置，悬停在「远程配置」输入框右侧点 `×` 即可清空；清空后如果不传 `config=`，后端会使用 `DEFAULT_CONFIG`（若已设置）或内置基础配置。
+   - **方式 B：挂载到 `subweb` 的 Nginx（兼容传统 URL 方式）**
+     - 在 `subweb` 容器增加 `- ./subweb-configs:/usr/share/nginx/html/configs:ro`（不会覆盖前端页面和 `config.js`），然后通过 `http://subweb/configs/split.ini` 或公网反代 `https://.../configs/split.ini` 引用。
 3. **升级镜像（Podman / Docker）**
    ```bash
    podman compose pull sub-store-convert subweb

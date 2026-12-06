@@ -55,7 +55,7 @@ test('生成订阅链接并复制', async ({ page, baseURL }) => {
   const link = new URL(await generateLink(page))
 
   expect(link.origin + link.pathname).toBe(new URL('/__e2e/backend/sub', baseURL).href)
-  expect(link.searchParams.get('target')).toBe('clash')
+  expect(link.searchParams.get('target')).toBe('mihomo')
   expect(link.searchParams.get('url')).toBe(SOURCE)
   expect(link.searchParams.get('include')).toBe('HK')
   expect(await clipboard(page)).toBe(link.href)
@@ -131,7 +131,7 @@ test('进阶模式完整渲染所有组件', async ({ page }) => {
     await expect(page.getByRole('button', { name })).toBeVisible()
   }
   await expect(page.getByText('输出为 Node List')).toBeVisible()
-  await expect(page.locator('.el-form-item', { hasText: '客户端:' })).toContainText('Clash')
+  await expect(page.locator('.el-form-item', { hasText: '客户端:' })).toContainText('Mihomo')
   await expect(page.locator('.el-card__header .svg-icon path')).toHaveCount(1)
   for (const name of ['上传配置', '一键导入 Clash', '从 URL 解析']) {
     await expect(page.getByRole('button', { name }).locator('.el-icon svg')).toBeVisible()

@@ -21,7 +21,7 @@ export const CONSTANTS = {
   BOT_LINK: getRuntimeConfig('VITE_BOT_LINK', env.VITE_BOT_LINK),
   USE_STORAGE: getRuntimeConfig('VITE_USE_STORAGE', env.VITE_USE_STORAGE) === 'true',
   CACHE_TTL: Number(getRuntimeConfig('VITE_CACHE_TTL', env.VITE_CACHE_TTL)) || 3600,
-  DEFAULT_CLIENT_TYPE: 'clash',
+  DEFAULT_CLIENT_TYPE: 'mihomo',
   BUTTON_WIDTH: '140px',
   LARGE_BUTTON_WIDTH: '290px'
 };

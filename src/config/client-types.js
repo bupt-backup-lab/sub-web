@@ -1,7 +1,7 @@
-// 客户端类型配置（对齐 sub-store-convert 支持的主流客户端）
+// 客户端类型配置（对齐 sub-store-convert 支持的主流客户端，Mihomo 置顶为默认）
 export const CLIENT_TYPES = {
-  Clash: 'clash',
   'Mihomo (Clash.Meta)': 'mihomo',
+  Clash: 'clash',
   Stash: 'stash',
   'sing-box': 'singbox',
   Surge: 'surge&ver=4',
