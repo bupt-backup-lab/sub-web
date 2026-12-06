@@ -3,6 +3,23 @@ import { getRuntimeConfig } from './runtime'
 // 默认远程配置选项
 export const DEFAULT_REMOTE_CONFIGS = [
   {
+    label: "内置通用模板 (local://)",
+    options: [
+      {
+        label: "Mihomo 通用模板（TUN + Fake-IP + MRS）",
+        value: "local://mihomo-universal.yaml"
+      },
+      {
+        label: "sing-box 1.14 通用模板（TUN + Fake-IP + SRS）",
+        value: "local://singbox-universal.json"
+      },
+      {
+        label: "精简通用分流模板（YAML）",
+        value: "local://default.yaml"
+      }
+    ]
+  },
+  {
     label: "universal",
     options: [
       {

@@ -16,7 +16,7 @@
    - `formatVersion` 同时识别 `subconverter` 与 `sub-store-convert` 返回的 `/version` 格式。
    - `mihomo` 与 `stash` 与 `clash` 一样传递 `clash.doh`、`new_name` 等选项。
 4. **模板示例与 Compose 联动**
-   - 新增精简 YAML 模板示例：[subweb-configs/split.yaml](../subweb-configs/split.yaml)（原 [subweb-configs/split.ini](../subweb-configs/split.ini) 与 [subweb-configs/base.yml](../subweb-configs/base.yml) 仍完全可用）。
+   - 新增内置通用模板与本地副本：[subweb-configs/mihomo-universal.yaml](../subweb-configs/mihomo-universal.yaml)、[subweb-configs/singbox-universal.json](../subweb-configs/singbox-universal.json)、[subweb-configs/split.yaml](../subweb-configs/split.yaml)，同时在默认「远程配置」下拉顶部预置 `local://mihomo-universal.yaml`、`local://singbox-universal.json`、`local://default.yaml`（原 [subweb-configs/split.ini](../subweb-configs/split.ini) 与 [subweb-configs/base.yml](../subweb-configs/base.yml) 仍完全可用）。
    - CI 同时构建并推送多架构镜像 `ghcr.io/bupt-backup-lab/sub-web:feat-sub-store-convert`（以及静态包 Artifact `sub-web-dist-tarball`）。
 
 > **首次部署提示**：请在 GitHub **Packages** 页面确认 `sub-web` 与 `sub-store-convert` 包可见性为 **Public**（或已配置拉取凭据）。
@@ -61,8 +61,8 @@ services:
       VITE_CONFIG_UPLOAD_API: ""
       VITE_USE_STORAGE: "true"
       VITE_CACHE_TTL: "86400"
-      # 支持混合填入 .ini（含原有 ACL4SSR / split.ini）或 .yaml / .json 模板，也支持 local://xxx.yaml
-      VITE_REMOTE_CONFIGS: '[{"label":"Clash / Mihomo 规则","options":[{"label":"通用 YAML 模板（内置）","value":"local://default.yaml"},{"label":"ACL4SSR 默认","value":"https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online.ini"},{"label":"ACL4SSR 精简","value":"https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online_Mini.ini"}]}]'
+      # 支持混合填入内置 local:// 模板、外部 .ini（如 ACL4SSR）或 .yaml / .json 模板 URL
+      VITE_REMOTE_CONFIGS: '[{"label":"内置通用模板","options":[{"label":"Mihomo 通用模板（TUN + Fake-IP + MRS）","value":"local://mihomo-universal.yaml"},{"label":"sing-box 1.14 通用模板（TUN + Fake-IP + SRS）","value":"local://singbox-universal.json"},{"label":"精简通用模板","value":"local://default.yaml"}]},{"label":"Clash / Mihomo 规则","options":[{"label":"ACL4SSR 默认","value":"https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online.ini"},{"label":"ACL4SSR 精简","value":"https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online_Mini.ini"}]}]'
     ports:
       - "127.0.0.1:8081:80"
     networks:
