@@ -17,7 +17,7 @@
    - `formatVersion` 同时识别 `subconverter` 与 `sub-store-convert` 返回的 `/version` 格式。
    - `mihomo` 与 `stash` 与 `clash` 一样传递 `clash.doh`、`new_name` 等选项。
 4. **模板示例与 Compose 联动**
-   - 新增内置通用模板与本地副本：[subweb-configs/mihomo-universal.yaml](../subweb-configs/mihomo-universal.yaml)、[subweb-configs/singbox-universal.json](../subweb-configs/singbox-universal.json)、[subweb-configs/split.yaml](../subweb-configs/split.yaml)，并在默认「远程配置」下拉顶部预置 `local://mihomo-universal.yaml`（Mihomo/Clash/Stash 可见）与 `local://singbox-universal.json`（仅 sing-box 可见），原 [subweb-configs/split.ini](../subweb-configs/split.ini) 与 [subweb-configs/base.yml](../subweb-configs/base.yml) 仍完全可用。
+   - 新增内置通用模板与本地副本：[subweb-configs/mihomo-universal.yaml](../subweb-configs/mihomo-universal.yaml)（默认对 REALITY 节点启用 `support-x25519mlkem768: true`）、[subweb-configs/singbox-universal.json](../subweb-configs/singbox-universal.json)、[subweb-configs/split.yaml](../subweb-configs/split.yaml)，并在默认「远程配置」下拉顶部预置 `local://mihomo-universal.yaml`（Mihomo/Clash/Stash 可见）与 `local://singbox-universal.json`（仅 sing-box 可见），原 [subweb-configs/split.ini](../subweb-configs/split.ini) 与 [subweb-configs/base.yml](../subweb-configs/base.yml) 仍完全可用。
    - CI 同时构建并推送多架构镜像 `ghcr.io/bupt-backup-lab/sub-web:feat-sub-store-convert`（以及静态包 Artifact `sub-web-dist-tarball`）。
 5. **支持的协议与订阅互转范围**
    - 支持把 **Base64 订阅 / `ssd://` / 单节点 URI（`ss`、`ssr`、`vmess`、`vless`、`trojan`、`hysteria`、`hysteria2`、`tuic`、`anytls`、`wireguard`、`mieru`、`socks5`、`http`）/ Clash YAML / Surge / Loon / Quantumult X 配置**（支持多条订阅 `|` 合并）互转为各主流客户端配置或纯节点列表。
