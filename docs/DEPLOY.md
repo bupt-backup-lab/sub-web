@@ -10,8 +10,9 @@
    - 将 **`Mihomo (Clash.Meta)`（`mihomo`）** 置顶为下拉框第一项并设为默认客户端，开箱即支持 VLESS Reality、Hysteria2、TUIC、AnyTLS、SS-2022 等现代协议。
    - 新增主流目标：`Stash`、`Shadowrocket`、`Egern`、`URI`、`JSON`；保留 `Clash`（传统内核）、`sing-box`（1.14 规范）、`Surge`、`Surge3`、`Loon`、`QuantumultX`、`Surfboard`、`V2Ray`。
    - 移除已过时目标（`Mellow`、`ClashR`、`Quantumult`、`ss`、`ssd`、`sssub`、`ssr`、`Trojan`）。
-2. **远程配置支持一键清空与本地模板直填**（[src/views/Subconverter.vue](../src/views/Subconverter.vue)）
+2. **远程配置支持一键清空、按客户端联动过滤与本地模板直填**（[src/views/Subconverter.vue](../src/views/Subconverter.vue)、[src/config/remote-configs.js](../src/config/remote-configs.js)）
    - 「远程配置」下拉框启用 `clearable`（鼠标悬停可点击右侧 `×` 一键撤销清空）及 `allow-create`（可直接输入任意远程配置 URL 或 `local://文件名`）。
+   - 支持按当前选中的客户端过滤模板选项（选项可带 `"targets": ["mihomo", ...]` 字段）：例如选 `Mihomo` 时自动隐藏仅适用于 `sing-box` 的模板，切换客户端时若当前选中了不匹配的专属模板会自动清空。
 3. **后端版本号解析与参数对齐**（[src/utils/formatters.js](../src/utils/formatters.js)、[src/composables/useSubscription.js](../src/composables/useSubscription.js)）
    - `formatVersion` 同时识别 `subconverter` 与 `sub-store-convert` 返回的 `/version` 格式。
    - `mihomo` 与 `stash` 与 `clash` 一样传递 `clash.doh`、`new_name` 等选项。
@@ -104,10 +105,10 @@ services:
 | :--- | :--- | :--- |
 | `VITE_SUBCONVERTER_DEFAULT_BACKEND` | 默认转换后端（自动补全 `/sub?`） | `https://sub.example.com` |
 | `VITE_MYURLS_API` | 短链接 API（末尾带 `/short`） | `https://s.example.com/short` |
-| `VITE_REMOTE_CONFIGS` | 自定义远程配置下拉列表 JSON（支持 `.ini`、`.yaml`、`.json` URL 或 `local://` 名称） | 见上文示例 |
+| `VITE_REMOTE_CONFIGS` | 自定义远程配置下拉列表 JSON（支持 `.ini`、`.yaml`、`.json` URL 或 `local://` 名称；每个选项可附带 `"targets": ["mihomo"]` 按客户端过滤） | 见上文示例 |
 | `VITE_CONFIG_UPLOAD_API` | 配置上传接口（建议留空） | `""` |
-| `VITE_USE_STORAGE` | 是否本地记住订阅链接 | `"true"` |
-| `VITE_CACHE_TTL` | 本地缓存秒数 | `"86400"` |
+| `VITE_USE_STORAGE` | 是否用浏览器 `localStorage` 记住「订阅链接」输入框内容（非 Cookie） | `"true"` |
+| `VITE_CACHE_TTL` | 浏览器 `localStorage` 缓存秒数（如 `86400` = 24 小时；未设置时代码默认 `3600` 秒） | `"86400"` |
 | `VITE_PROJECT` | 右上角 GitHub 项目跳转链接 | `https://github.com/bupt-backup-lab/sub-web` |
 | `VITE_BACKEND_RELEASE` | 后端仓库/发布页跳转链接 | `https://github.com/bupt-backup-lab/sub-store-convert` |
 
@@ -125,8 +126,11 @@ services:
      2. 如果 `.ini` 里引用了本地基础模板，把 `clash_rule_base=...` 写成 `clash_rule_base=local://base.yml`。
      3. 在 `subweb` 页面「远程配置」下拉框**直接输入 `local://split.yaml` 并回车**，或者把 `"value": "local://split.yaml"` 写进 `VITE_REMOTE_CONFIGS` 环境变量。
      4. 若想撤销已选的远程配置，悬停在「远程配置」输入框右侧点 `×` 即可清空；清空后如果不传 `config=`，后端会使用 `DEFAULT_CONFIG`（若已设置）或内置基础配置。
+     5. **随时覆盖内置模板且不影响镜像升级追更**：由于 `sub-store-convert` 会**优先读取宿主机挂载的 `/app/configs`**，你在 `./configs/` 里放同名文件（例如 `./configs/mihomo-universal.yaml`）就会覆盖镜像内置模板，修改后无需重启容器、重新拉订阅即时生效；升级镜像后宿主机挂载的文件也依然保留。
    - **方式 B：挂载到 `subweb` 的 Nginx（兼容传统 URL 方式）**
      - 在 `subweb` 容器增加 `- ./subweb-configs:/usr/share/nginx/html/configs:ro`（不会覆盖前端页面和 `config.js`），然后通过 `http://subweb/configs/split.ini` 或公网反代 `https://.../configs/split.ini` 引用。
+3. **清除页面保存的订阅链接**：
+   - 「订阅链接」输入框内容保存在浏览器的 **`localStorage`**（键名 `sourceSubUrl`，受 `VITE_CACHE_TTL` 秒数控制），**不是 Cookie**；仅清除 Cookie 不会清掉它，需在浏览器清除「站点数据 / Local Storage」或将 `VITE_USE_STORAGE` 设为 `"false"`。
 3. **升级镜像（Podman / Docker）**
    ```bash
    podman compose pull sub-store-convert subweb

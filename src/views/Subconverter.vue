@@ -36,7 +36,7 @@
                 </el-form-item>
                 <el-form-item label="远程配置:">
                   <el-select v-model="form.remoteConfig" clearable allow-create filterable placeholder="请选择或输入模板链接 / local://文件名（可清空）" style="width: 100%">
-                    <el-option-group v-for="group in options.remoteConfig" :key="group.label" :label="group.label">
+                    <el-option-group v-for="group in filteredRemoteConfig" :key="group.label" :label="group.label">
                       <el-option v-for="item in group.options" :key="item.value" :label="item.label"
                         :value="item.value"></el-option>
                     </el-option-group>
@@ -353,9 +353,33 @@ export default {
 
     loading() {
       return this.uploading || this.parsing || this.generatedLinks.pending
+    },
+
+    filteredRemoteConfig() {
+      const [target] = (this.form.clientType || '').split('&ver=')
+      return this.options.remoteConfig
+        .map(group => ({
+          ...group,
+          options: (group.options || []).filter(
+            item => !Array.isArray(item.targets) || item.targets.length === 0 || item.targets.includes(target)
+          )
+        }))
+        .filter(group => group.options.length > 0)
     }
   },
   watch: {
+    'form.clientType'(newVal) {
+      if (!this.form.remoteConfig) return
+      const [target] = (newVal || '').split('&ver=')
+      for (const group of this.options.remoteConfig) {
+        const matched = (group.options || []).find(item => item.value === this.form.remoteConfig)
+        if (matched && Array.isArray(matched.targets) && matched.targets.length > 0 && !matched.targets.includes(target)) {
+          this.form.remoteConfig = ''
+          break
+        }
+      }
+    },
+
     dialogUploadConfigVisible(visible) {
       if (!visible) {
         this.uploadResultUrl = "";

@@ -7,11 +7,13 @@ export const DEFAULT_REMOTE_CONFIGS = [
     options: [
       {
         label: "Mihomo 通用模板（TUN + Fake-IP + MRS）",
-        value: "local://mihomo-universal.yaml"
+        value: "local://mihomo-universal.yaml",
+        targets: ["mihomo", "clash", "stash"]
       },
       {
         label: "sing-box 1.14 通用模板（TUN + Fake-IP + SRS）",
-        value: "local://singbox-universal.json"
+        value: "local://singbox-universal.json",
+        targets: ["singbox"]
       },
       {
         label: "精简通用分流模板（YAML）",
