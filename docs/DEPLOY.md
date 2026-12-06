@@ -8,7 +8,7 @@
 
 1. **客户端列表精简、默认切换为 `Mihomo (Clash.Meta)`**（[src/config/client-types.js](../src/config/client-types.js)、[src/config/constants.js](../src/config/constants.js)）
    - 将 **`Mihomo (Clash.Meta)`（`mihomo`）** 置顶为下拉框第一项并设为默认客户端，开箱即支持 VLESS Reality、Hysteria2、TUIC、AnyTLS、SS-2022 等现代协议。
-   - 新增主流目标：`Stash`、`Shadowrocket`、`Egern`、`URI`、`JSON`；保留 `Clash`（传统内核）、`sing-box`（1.12+ 规范）、`Surge`、`Surge3`、`Loon`、`QuantumultX`、`Surfboard`、`V2Ray`。
+   - 新增主流目标：`Stash`、`Shadowrocket`、`Egern`、`URI`、`JSON`；保留 `Clash`（传统内核）、`sing-box`（1.14 规范）、`Surge`、`Surge3`、`Loon`、`QuantumultX`、`Surfboard`、`V2Ray`。
    - 移除已过时目标（`Mellow`、`ClashR`、`Quantumult`、`ss`、`ssd`、`sssub`、`ssr`、`Trojan`）。
 2. **远程配置支持一键清空与本地模板直填**（[src/views/Subconverter.vue](../src/views/Subconverter.vue)）
    - 「远程配置」下拉框启用 `clearable`（鼠标悬停可点击右侧 `×` 一键撤销清空）及 `allow-create`（可直接输入任意远程配置 URL 或 `local://文件名`）。
@@ -117,7 +117,7 @@ services:
 
 1. **客户端选择建议**
    - Clash Verge Rev / FlClash / Mihomo Party / Stash 等：保持默认的 **`Mihomo (Clash.Meta)`**（或选 `Stash`）。
-   - sing-box（1.12+，SFA/SFM/SFI）：选 **`sing-box`**。
+   - sing-box（1.14，SFA/SFM/SFI）：选 **`sing-box`**。
    - **规则展开开关**：使用 Clash/Mihomo 时，默认不勾选「规则展开」（`expand=false`），后端会生成轻量 `rule-providers`，由客户端自行缓存规则；如需要把全部规则直接写死进配置文件（例如 Surge/Loon 或离线场景），勾选「规则展开」（`expand=true`）即可。
 2. **使用本地模板的两种方式（改完即生效，无需重建镜像）**
    - **方式 A：挂载到 `sub-store-convert`（推荐，最快）**
