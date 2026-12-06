@@ -27,7 +27,7 @@ export function createSubscriptionForm() {
     excludeRemarks: '',
     includeRemarks: '',
     filename: '',
-    emoji: true,
+    emoji: false,
     nodeList: false,
     extraset: false,
     sort: false,
